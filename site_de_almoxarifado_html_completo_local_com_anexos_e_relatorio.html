@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Almoxarifado Local</title>
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#111827; /* gray-900 */
+      --card:#1f2937; /* gray-800 */
+      --muted:#94a3b8; /* slate-400 */
+      --text:#e5e7eb; /* gray-200 */
+      --accent:#22c55e; /* green-500 */
+      --accent-2:#60a5fa; /* blue-400 */
+      --danger:#ef4444; /* red-500 */
+      --warn:#f59e0b; /* amber-500 */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background:linear-gradient(180deg,#0b1220,#0f172a 30%,#101827);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:10; backdrop-filter: blur(8px);
+      background:rgba(15,23,42,.6); border-bottom:1px solid #1f2937;
+      padding:14px 20px; display:flex; gap:16px; align-items:center; justify-content:space-between;
+    }
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{width:36px; height:36px; border-radius:12px; display:grid; place-items:center; background:conic-gradient(from 180deg, var(--accent), var(--accent-2)); box-shadow:0 0 0 4px rgba(34,197,94,.1)}
+    .logo span{font-weight:700; color:white}
+    h1{font-size:18px; margin:0}
+    main{max-width:1100px; margin:24px auto; padding:0 16px 64px}
+    .grid{display:grid; grid-template-columns:1fr; gap:16px}
+    @media(min-width:980px){.grid{grid-template-columns: 420px 1fr}}
+    .card{background:var(--card); border:1px solid #293241; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card h2{font-size:16px; margin:0; padding:14px 16px; border-bottom:1px solid #293241; color:#e2e8f0}
+    .card .body{padding:16px}
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    input, select, textarea{
+      width:100%; background:#0b1220; color:var(--text); border:1px solid #223047; border-radius:10px; padding:10px 12px; outline:none;
+    }
+    input::file-selector-button{background:#0b1220; border:1px dashed #334155; color:#cbd5e1; padding:8px 10px; border-radius:8px; margin-right:10px; cursor:pointer}
+    .row{display:grid; grid-template-columns:1fr; gap:10px}
+    .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+    .actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+    button{appearance:none; border:none; border-radius:12px; padding:10px 14px; font-weight:600; cursor:pointer}
+    .btn{background:linear-gradient(180deg,#1d4ed8,#2563eb); color:white}
+    .btn.sec{background:linear-gradient(180deg,#047857,#059669)}
+    .btn.ghost{background:transparent; border:1px solid #334155; color:#cbd5e1}
+    .btn.warn{background:linear-gradient(180deg,#b45309,#f59e0b)}
+    .btn.danger{background:linear-gradient(180deg,#b91c1c,#ef4444)}
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th, td{padding:10px; border-bottom:1px solid #223047; text-align:left}
+    th{position:sticky; top:0; background:#0b1220}
+    .pill{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; font-size:12px; border:1px solid #334155; color:#cbd5e1}
+    .pill.in{border-color:#14532d; background:rgba(34,197,94,.1); color:#86efac}
+    .pill.out{border-color:#7f1d1d; background:rgba(239,68,68,.08); color:#fecaca}
+    .muted{color:var(--muted)}
+    .attachment{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border:1px dashed #334155; border-radius:10px; font-size:12px}
+    .toolbar{display:flex; gap:8px; flex-wrap:wrap}
+    .kbd{border:1px solid #334155; border-bottom-width:3px; padding:2px 6px; border-radius:6px; font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+    footer{max-width:1100px; margin:0 auto; padding:12px 16px; color:#94a3b8; font-size:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo"><span>AX</span></div>
+      <h1>Almoxarifado Local</h1>
+    </div>
+    <div class="toolbar">
+      <button class="btn ghost" id="backupBtn" title="Exportar backup JSON">Backup</button>
+      <input type="file" id="restoreInput" accept="application/json" style="display:none" />
+      <button class="btn ghost" id="restoreBtn" title="Importar backup JSON">Restaurar</button>
+      <button class="btn warn" id="printReportBtn" title="Imprimir relatório">Imprimir Relatório</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+
+      <!-- Coluna esquerda: cadastros e movimentação -->
+      <div class="stack">
+        <div class="card">
+          <h2>Cadastro de Produto</h2>
+          <div class="body">
+            <div class="row">
+              <div>
+                <label>Nome do produto</label>
+                <input id="pName" placeholder="Ex.: Folha A4, Detergente, Saco de lixo..."/>
+              </div>
+            </div>
+            <div class="row2">
+              <div>
+                <label>Unidade</label>
+                <select id="pUnit">
+                  <option value="un">Unidade (un)</option>
+                  <option value="pct">Pacote (pct)</option>
+                  <option value="cx">Caixa (cx)</option>
+                  <option value="lt">Litro (L)</option>
+                  <option value="kg">Kilo (kg)</option>
+                  <option value="rolo">Rolo</option>
+                </select>
+              </div>
+              <div>
+                <label>Estoque inicial (opcional)</label>
+                <input id="pInit" type="number" min="0" step="0.01" placeholder="0" />
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn sec" id="addProductBtn">Adicionar</button>
+              <button class="btn ghost" id="clearProductBtn">Limpar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Movimentação (Entrada/Saída)</h2>
+          <div class="body">
+            <div class="row2">
+              <div>
+                <label>Produto</label>
+                <select id="mProduct"></select>
+              </div>
+              <div>
+                <label>Tipo</label>
+                <select id="mType">
+                  <option value="in">Entrada (compra)</option>
+                  <option value="out">Saída (consumo)</option>
+                </select>
+              </div>
+            </div>
+            <div class="row3">
+              <div>
+                <label>Quantidade</label>
+                <input id="mQty" type="number" step="0.01" min="0.01" placeholder="1" />
+              </div>
+              <div>
+                <label>Data</label>
+                <input id="mDate" type="date" />
+              </div>
+              <div>
+                <label>Valor (opcional)</label>
+                <input id="mValue" type="number" step="0.01" min="0" placeholder="0,00" />
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label>Observação (opcional)</label>
+                <input id="mNote" placeholder="NF, setor, motivo, etc."/>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label>Anexos (opcional): Nota fiscal e/ou comprovante de pagamento</label>
+                <input id="mFiles" type="file" multiple accept="image/*,application/pdf" />
+                <div class="muted" style="margin-top:6px;font-size:12px">Arquivos são guardados localmente (IndexedDB). Dica: PDFs/imagens muito grandes podem ocupar espaço do navegador.</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn" id="addMovementBtn">Registrar</button>
+              <button class="btn ghost" id="clearMovementBtn">Limpar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coluna direita: listagens e relatórios -->
+      <div class="stack">
+        <div class="card">
+          <h2>Produtos</h2>
+          <div class="body">
+            <div class="actions" style="margin-bottom:8px">
+              <input id="searchProduct" placeholder="Buscar produto..." style="max-width:280px" />
+              <button class="btn ghost" id="seedBtn" title="Carregar exemplos">Carregar exemplos</button>
+            </div>
+            <div style="overflow:auto; max-height:300px">
+              <table id="productsTable">
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th>Unidade</th>
+                    <th>Estoque</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Movimentações</h2>
+          <div class="body">
+            <div class="row2" style="margin-bottom:8px">
+              <input id="searchMov" placeholder="Filtrar por produto/obs" />
+              <select id="rangeDays">
+                <option value="30">Últimos 30 dias</option>
+                <option value="90" selected>Últimos 90 dias</option>
+                <option value="180">Últimos 180 dias</option>
+                <option value="365">Últimos 365 dias</option>
+                <option value="all">Todas</option>
+              </select>
+            </div>
+            <div style="overflow:auto; max-height:340px">
+              <table id="movTable">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Produto</th>
+                    <th>Tipo</th>
+                    <th>Qtd</th>
+                    <th>Valor</th>
+                    <th>Observação</th>
+                    <th>Anexos</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="reportCard">
+          <h2>Relatório de Consumo & Previsão de Duração</h2>
+          <div class="body">
+            <div class="row2" style="margin-bottom:8px">
+              <select id="reportWindow">
+                <option value="30">Janela: 30 dias</option>
+                <option value="60">Janela: 60 dias</option>
+                <option value="90" selected>Janela: 90 dias</option>
+                <option value="180">Janela: 180 dias</option>
+                <option value="365">Janela: 365 dias</option>
+              </select>
+              <div class="actions">
+                <button class="btn ghost" id="exportCSVBtn">Exportar CSV</button>
+              </div>
+            </div>
+            <div style="overflow:auto; max-height:300px">
+              <table id="reportTable">
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th>Estoque</th>
+                    <th>Consumo Médio/Dia</th>
+                    <th>Est. Dias Restantes</th>
+                    <th>Última Compra</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    💾 Seus dados ficam <b>somente neste navegador</b> (IndexedDB). Faça <b>Backup</b> regularmente. — Feito para almoxarifados simples: papel A4, detergente, sacos de lixo, copo descartável, papel higiênico, desengordurante, etc.
+  </footer>
+
+  <script>
+    // ===================== IndexedDB Helper =====================
+    const DB_NAME = 'almoxarifadoDB';
+    const DB_VERSION = 1;
+    const STORES = { products:'products', movements:'movements', files:'files' };
+
+    function openDB(){
+      return new Promise((resolve, reject)=>{
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e)=>{
+          const db = e.target.result;
+          if(!db.objectStoreNames.contains(STORES.products)){
+            const s = db.createObjectStore(STORES.products, {keyPath:'id', autoIncrement:true});
+            s.createIndex('name','name',{unique:false});
+          }
+          if(!db.objectStoreNames.contains(STORES.movements)){
+            const s = db.createObjectStore(STORES.movements, {keyPath:'id', autoIncrement:true});
+            s.createIndex('productId','productId',{unique:false});
+            s.createIndex('date','date',{unique:false});
+          }
+          if(!db.objectStoreNames.contains(STORES.files)){
+            db.createObjectStore(STORES.files, {keyPath:'id', autoIncrement:true});
+          }
+        };
+        req.onsuccess = ()=> resolve(req.result);
+        req.onerror = ()=> reject(req.error);
+      });
+    }
+
+    function txStore(db, store, mode='readonly'){
+      return db.transaction(store, mode).objectStore(store);
+    }
+
+    function add(store, value){
+      return openDB().then(db=> new Promise((resolve, reject)=>{
+        const req = txStore(db, store, 'readwrite').add(value);
+        req.onsuccess = ()=> resolve(req.result);
+        req.onerror = ()=> reject(req.error);
+      }));
+    }
+    function put(store, value){
+      return openDB().then(db=> new Promise((resolve, reject)=>{
+        const req = txStore(db, store, 'readwrite').put(value);
+        req.onsuccess = ()=> resolve(req.result);
+        req.onerror = ()=> reject(req.error);
+      }));
+    }
+    function del(store, key){
+      return openDB().then(db=> new Promise((resolve, reject)=>{
+        const req = txStore(db, store, 'readwrite').delete(key);
+        req.onsuccess = ()=> resolve();
+        req.onerror = ()=> reject(req.error);
+      }));
+    }
+    function get(store, key){
+      return openDB().then(db=> new Promise((resolve, reject)=>{
+        const req = txStore(db, store, 'readonly').get(key);
+        req.onsuccess = ()=> resolve(req.result);
+        req.onerror = ()=> reject(req.error);
+      }));
+    }
+    function getAll(store){
+      return openDB().then(db=> new Promise((resolve, reject)=>{
+        const req = txStore(db, store, 'readonly').getAll();
+        req.onsuccess = ()=> resolve(req.result || []);
+        req.onerror = ()=> reject(req.error);
+      }));
+    }
+
+    // ===================== State =====================
+    let products = [];
+    let movements = [];
+
+    // ===================== Utilities =====================
+    const fmt = new Intl.NumberFormat('pt-BR', {minimumFractionDigits:0, maximumFractionDigits:2});
+    const fmtMoney = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
+
+    function todayStr(){
+      const d = new Date();
+      return d.toISOString().slice(0,10);
+    }
+    function parseDate(x){ return typeof x === 'string' ? new Date(x) : new Date(x); }
+    function daysBetween(a,b){ return Math.max(1, Math.round((b - a) / 86400000)); }
+
+    function downloadBlob(filename, blob){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 1500);
+    }
+
+    function toCSV(rows){
+      return rows.map(r=> r.map(v=> '"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');
+    }
+
+    // ===================== Data Load/Save =====================
+    async function loadAll(){
+      products = await getAll(STORES.products);
+      movements = await getAll(STORES.movements);
+      renderProducts();
+      fillProductsSelect();
+      renderMovements();
+      renderReport();
+    }
+
+    async function addProduct(){
+      const name = document.getElementById('pName').value.trim();
+      const unit = document.getElementById('pUnit').value;
+      const init = parseFloat(document.getElementById('pInit').value || '0');
+      if(!name) { alert('Informe o nome do produto.'); return; }
+      const p = {name, unit, stock:init};
+      p.id = await add(STORES.products, p);
+      products.push(p);
+      if(init>0){
+        const mov = {productId:p.id, type:'in', qty:init, date: todayStr(), note:'Estoque inicial', value:0, fileIds:[]};
+        mov.id = await add(STORES.movements, mov);
+        movements.push(mov);
+      }
+      clearProductForm();
+      renderProducts(); fillProductsSelect(); renderReport();
+    }
+
+    function clearProductForm(){
+      document.getElementById('pName').value='';
+      document.getElementById('pUnit').value='un';
+      document.getElementById('pInit').value='';
+    }
+
+    async function removeProduct(id){
+      if(!confirm('Remover produto? As movimentações permanecerão cadastradas.')) return;
+      await del(STORES.products, id);
+      products = products.filter(p=> p.id!==id);
+      renderProducts(); fillProductsSelect(); renderReport();
+    }
+
+    function fillProductsSelect(){
+      const sel = document.getElementById('mProduct');
+      sel.innerHTML = '';
+      for(const p of products.sort((a,b)=> a.name.localeCompare(b.name))){
+        const opt = document.createElement('option');
+        opt.value = p.id; opt.textContent = p.name;
+        sel.appendChild(opt);
+      }
+    }
+
+    async function addMovement(){
+      if(products.length===0){ alert('Cadastre um produto primeiro.'); return; }
+      const productId = parseInt(document.getElementById('mProduct').value);
+      const type = document.getElementById('mType').value; // in/out
+      const qty = parseFloat(document.getElementById('mQty').value || '0');
+      const date = document.getElementById('mDate').value || todayStr();
+      const note = document.getElementById('mNote').value.trim();
+      const value = parseFloat(document.getElementById('mValue').value || '0');
+      if(!qty || qty<=0){ alert('Informe uma quantidade válida.'); return; }
+
+      // Save files (optional)
+      const filesInput = document.getElementById('mFiles');
+      const fileIds = [];
+      for(const file of filesInput.files){
+        const buf = await file.arrayBuffer();
+        const rec = {name:file.name, type:file.type, blob: new Blob([buf], {type:file.type}), size: file.size, created:new Date().toISOString()};
+        rec.id = await add(STORES.files, rec);
+        fileIds.push(rec.id);
+      }
+
+      const mov = {productId, type, qty, date, note, value:isNaN(value)?0:value, fileIds};
+      mov.id = await add(STORES.movements, mov);
+      movements.push(mov);
+
+      // Update stock
+      const p = products.find(x=> x.id===productId);
+      p.stock = (p.stock||0) + (type==='in' ? qty : -qty);
+      if(p.stock < 0) p.stock = 0; // clamp to zero
+      await put(STORES.products, p);
+
+      clearMovementForm();
+      renderProducts(); renderMovements(); renderReport();
+    }
+
+    function clearMovementForm(){
+      document.getElementById('mType').value='in';
+      document.getElementById('mQty').value='';
+      document.getElementById('mDate').value='';
+      document.getElementById('mNote').value='';
+      document.getElementById('mValue').value='';
+      document.getElementById('mFiles').value='';
+    }
+
+    async function deleteMovement(id){
+      const mov = movements.find(m=> m.id===id);
+      if(!mov) return;
+      if(!confirm('Excluir esta movimentação? O estoque será ajustado.')) return;
+      // adjust stock back
+      const p = products.find(x=> x.id===mov.productId);
+      p.stock = (p.stock||0) + (mov.type==='in' ? -mov.qty : mov.qty);
+      if(p.stock<0) p.stock=0;
+      await put(STORES.products, p);
+      await del(STORES.movements, id);
+      movements = movements.filter(m=> m.id!==id);
+      renderProducts(); renderMovements(); renderReport();
+    }
+
+    async function downloadFile(fileId){
+      const f = await get(STORES.files, fileId);
+      if(!f){ alert('Arquivo não encontrado'); return; }
+      downloadBlob(f.name, f.blob);
+    }
+
+    // ===================== Rendering =====================
+    function renderProducts(){
+      const q = document.getElementById('searchProduct').value?.toLowerCase() || '';
+      const tbody = document.querySelector('#productsTable tbody');
+      tbody.innerHTML = '';
+      for(const p of products.filter(p=> p.name.toLowerCase().includes(q))){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.name}</td>
+          <td>${p.unit}</td>
+          <td><span class="pill">${fmt.format(p.stock||0)} ${p.unit}</span></td>
+          <td>
+            <button class="btn ghost" onclick="quickOut(${p.id})" title="Baixa rápida">Baixa</button>
+            <button class="btn danger" onclick="removeProduct(${p.id})" title="Excluir produto">Excluir</button>
+          </td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderMovements(){
+      const q = (document.getElementById('searchMov').value||'').toLowerCase();
+      const range = document.getElementById('rangeDays').value;
+      const tbody = document.querySelector('#movTable tbody');
+      tbody.innerHTML = '';
+
+      const now = new Date();
+      const filtered = movements
+        .slice()
+        .sort((a,b)=> new Date(b.date) - new Date(a.date))
+        .filter(m=>{
+          const p = products.find(x=> x.id===m.productId);
+          const text = `${p? p.name:''} ${m.note||''}`.toLowerCase();
+          if(q && !text.includes(q)) return false;
+          if(range!=='all'){
+            const days = parseInt(range);
+            const since = new Date(now - days*86400000);
+            if(new Date(m.date) < since) return false;
+          }
+          return true;
+        });
+
+      for(const m of filtered){
+        const p = products.find(x=> x.id===m.productId);
+        const pillCls = m.type==='in'?'pill in':'pill out';
+        const files = (m.fileIds||[]).map(id=> `<a href="#" onclick="downloadFile(${id});return false;" class="attachment" title="Baixar anexo">📎 Arquivo #${id}</a>`).join(' ');
+        const val = m.value? fmtMoney.format(m.value): '-';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${new Date(m.date).toLocaleDateString('pt-BR')}</td>
+          <td>${p? p.name:'?'}</td>
+          <td><span class="${pillCls}">${m.type==='in'?'Entrada':'Saída'}</span></td>
+          <td>${fmt.format(m.qty)}</td>
+          <td>${val}</td>
+          <td>${m.note||'-'}</td>
+          <td>${files || '-'}</td>
+          <td><button class="btn ghost" onclick="deleteMovement(${m.id})">Excluir</button></td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderReport(){
+      const windowDays = parseInt(document.getElementById('reportWindow').value);
+      const now = new Date();
+      const since = new Date(now - windowDays*86400000);
+      const tbody = document.querySelector('#reportTable tbody');
+      tbody.innerHTML = '';
+
+      for(const p of products.slice().sort((a,b)=> a.name.localeCompare(b.name))){
+        // consumo no período (saídas)
+        const outs = movements.filter(m=> m.productId===p.id && m.type==='out' && new Date(m.date)>=since);
+        // se não houver saídas no período, tenta desde a primeira saída
+        const firstMovDate = movements.filter(m=> m.productId===p.id).map(m=> new Date(m.date)).sort((a,b)=> a-b)[0];
+        const days = outs.length>0 ? windowDays : (firstMovDate ? daysBetween(firstMovDate, now) : windowDays);
+        const totalOut = outs.reduce((s,m)=> s + m.qty, 0);
+        const avgPerDay = totalOut / days;
+        const stock = p.stock||0;
+        const estDays = avgPerDay>0 ? Math.max(0, stock / avgPerDay) : null;
+        const lastBuy = movements
+          .filter(m=> m.productId===p.id && m.type==='in')
+          .sort((a,b)=> new Date(b.date)-new Date(a.date))[0];
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.name}</td>
+          <td>${fmt.format(stock)} ${p.unit}</td>
+          <td>${avgPerDay>0? fmt.format(avgPerDay): '—'}</td>
+          <td>${estDays!==null? fmt.format(Math.round(estDays)): '—'}</td>
+          <td>${lastBuy? new Date(lastBuy.date).toLocaleDateString('pt-BR'): '—'}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ===================== Quick actions =====================
+    async function quickOut(productId){
+      const qty = parseFloat(prompt('Quantidade para saída (consumo):','1')||'0');
+      if(!qty || qty<=0) return;
+      const mov = {productId, type:'out', qty, date: todayStr(), note:'Baixa rápida', value:0, fileIds:[]};
+      mov.id = await add(STORES.movements, mov);
+      movements.push(mov);
+      const p = products.find(x=> x.id===productId);
+      p.stock = (p.stock||0) - qty; if(p.stock<0) p.stock=0; await put(STORES.products, p);
+      renderProducts(); renderMovements(); renderReport();
+    }
+
+    // ===================== Backup/Restore =====================
+    async function backup(){
+      const data = {
+        exportedAt: new Date().toISOString(),
+        products: await getAll(STORES.products),
+        movements: await getAll(STORES.movements),
+        // Export files as metadata + base64 for portabilidade
+        files: (await getAll(STORES.files)).map(f=> ({id:f.id, name:f.name, type:f.type, size:f.size, created:f.created}))
+      };
+      // Para não explodir o JSON, exportamos arquivos separadamente como .zip? Simplicidade: apenas metadados.
+      // Aviso: backups não carregam os blobs dos anexos. Use o navegador atual para acessá-los.
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+      downloadBlob(`backup-almoxarifado-${new Date().toISOString().slice(0,10)}.json`, blob);
+    }
+
+    async function restore(file){
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if(!confirm('Isto substituirá dados existentes (produtos/movimentações). Continuar?')) return;
+      // Limpa stores
+      const db = await openDB();
+      await Promise.all([
+        new Promise((res,rej)=>{ const r = db.transaction(STORES.products,'readwrite').objectStore(STORES.products).clear(); r.onsuccess=res; r.onerror=()=>rej(r.error); }),
+        new Promise((res,rej)=>{ const r = db.transaction(STORES.movements,'readwrite').objectStore(STORES.movements).clear(); r.onsuccess=res; r.onerror=()=>rej(r.error); })
+      ]);
+      // Reinsere
+      for(const p of data.products||[]) await add(STORES.products, p);
+      for(const m of data.movements||[]) await add(STORES.movements, m);
+      await loadAll();
+      alert('Restauração concluída. (Observação: anexos não são transferidos via backup JSON).');
+    }
+
+    // ===================== CSV Export (Relatório) =====================
+    function exportCSV(){
+      const rows = [["Produto","Estoque","Consumo Médio/Dia","Estimativa (dias)","Última Compra"]];
+      const tb = document.querySelector('#reportTable tbody');
+      for(const tr of tb.querySelectorAll('tr')){
+        const cols = [...tr.children].map(td=> td.textContent.trim());
+        rows.push(cols);
+      }
+      const blob = new Blob([toCSV(rows)], {type:'text/csv;charset=utf-8'});
+      downloadBlob('relatorio-almoxarifado.csv', blob);
+    }
+
+    // ===================== Seed (exemplos) =====================
+    async function seed(){
+      if(products.length>0) { alert('Já existem produtos.'); return; }
+      const sample = [
+        ['Folha A4','pct',10],
+        ['Detergente','lt',5],
+        ['Saco de lixo 50L','pct',8],
+        ['Copo descartável 200ml','pct',12],
+        ['Papel higiênico','rolo',30],
+        ['Desengordurante','lt',3]
+      ];
+      for(const [name, unit, init] of sample){
+        const p = {name, unit, stock:init}; p.id = await add(STORES.products, p); products.push(p);
+        const mov = {productId:p.id, type:'in', qty:init, date: todayStr(), note:'Estoque inicial (exemplo)', value:0, fileIds:[]};
+        mov.id = await add(STORES.movements, mov); movements.push(mov);
+      }
+      renderProducts(); fillProductsSelect(); renderReport();
+    }
+
+    // ===================== Events =====================
+    document.getElementById('addProductBtn').addEventListener('click', addProduct);
+    document.getElementById('clearProductBtn').addEventListener('click', clearProductForm);
+
+    document.getElementById('addMovementBtn').addEventListener('click', addMovement);
+    document.getElementById('clearMovementBtn').addEventListener('click', clearMovementForm);
+
+    document.getElementById('searchProduct').addEventListener('input', renderProducts);
+    document.getElementById('searchMov').addEventListener('input', renderMovements);
+    document.getElementById('rangeDays').addEventListener('change', renderMovements);
+    document.getElementById('reportWindow').addEventListener('change', renderReport);
+
+    document.getElementById('backupBtn').addEventListener('click', backup);
+    document.getElementById('restoreBtn').addEventListener('click', ()=> document.getElementById('restoreInput').click());
+    document.getElementById('restoreInput').addEventListener('change', (e)=> e.target.files[0] && restore(e.target.files[0]));
+
+    document.getElementById('exportCSVBtn').addEventListener('click', exportCSV);
+    document.getElementById('seedBtn').addEventListener('click', seed);
+
+    document.getElementById('printReportBtn').addEventListener('click', ()=> window.print());
+
+    // Init
+    window.addEventListener('load', loadAll);
+
+  </script>
+</body>
+</html>
